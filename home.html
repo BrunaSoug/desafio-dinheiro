@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Desafio Financeiro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .transition-all { transition: all 0.3s ease-in-out; }
+        .progress-bar-fill { transition: width 0.5s ease-in-out; }
+        .challenge-box { transition: background-color 0.3s, color 0.3s, transform 0.2s; }
+        .challenge-box:active { transform: scale(0.95); }
+        .hidden { display: none; }
+        .form-input {
+            @apply w-full px-4 py-3 bg-slate-100 border-2 border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all;
+        }
+    </style>
+</head>
+<body class="bg-violet-50 text-slate-800">
+    <div id="setup-screen" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-md mx-auto bg-white rounded-2xl shadow-xl shadow-violet-100 p-8 text-center">
+            <i class="fas fa-gem text-5xl text-violet-500 mb-4"></i>
+            <h1 class="text-3xl font-bold mb-2">Crie seu Desafio!</h1>
+            <p class="text-slate-500 mb-8">Personalize sua meta e comece a poupar hoje mesmo!</p>
+            <form id="setup-form" class="space-y-6">
+                <div>
+                    <label for="user-name" class="block text-left font-semibold mb-2 text-slate-600">Qual é o seu nome?</label>
+                    <input type="text" id="user-name" class="form-input" placeholder="Ex: Ana" required>
+                </div>
+                <div>
+                    <label for="goal-amount" class="block text-left font-semibold mb-2 text-slate-600">Qual o valor do seu desafio?</label>
+                    <input type="number" id="goal-amount" class="form-input" placeholder="Ex: 5000" min="100" required>
+                </div>
+                <button type="submit" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 px-4 rounded-lg transition-all shadow-lg shadow-violet-200 hover:shadow-xl hover:shadow-violet-300 transform hover:-translate-y-1">
+                    Começar meu Desafio <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+            <footer class="mt-8 text-center text-sm text-slate-400">
+                <p>Criado por <a href="https://github.com/BrunaSoug" target="_blank" class="font-semibold text-violet-500 hover:underline">BrunaSoug</a></p>
+            </footer>
+        </div>
+    </div>
+    <div id="challenge-screen" class="hidden">
+        <div class="w-full max-w-xl mx-auto bg-white rounded-b-2xl shadow-lg shadow-violet-100 p-6">
+            <header class="text-center mb-6">
+                <h1 id="challenge-title" class="text-2xl font-bold text-slate-800">O Desafio de ...</h1>
+                <p id="challenge-goal" class="text-4xl font-extrabold text-violet-500 mt-1">R$ 0,00</p>
+            </header>
+            <main>
+                <div class="mb-4">
+                    <div class="flex justify-between items-center mb-2 text-sm">
+                        <span class="font-semibold text-slate-600">Progresso</span>
+                        <span id="progress-percentage" class="font-bold text-violet-500">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+                        <div id="progress-bar" class="bg-violet-500 h-4 rounded-full progress-bar-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between text-center mb-6">
+                    <div>
+                        <p class="text-slate-500 text-sm">Guardado</p>
+                        <p id="total-saved" class="text-xl font-bold text-slate-800">R$ 0,00</p>
+                    </div>
+                    <div>
+                        <p class="text-slate-500 text-sm">Faltam</p>
+                        <p id="total-remaining" class="text-xl font-bold text-slate-800">R$ 0,00</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <div id="challenge-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 p-4 max-w-xl mx-auto">
+        </div>
+        <footer class="mt-4 mb-8 text-center">
+            <button id="reset-button" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-5 rounded-lg transition-all shadow hover:shadow-md">
+                <i class="fas fa-undo mr-2"></i>Criar Novo Desafio
+            </button>
+        </footer>
+        <footer class="text-center text-sm text-slate-400 mb-8 -mt-4">
+            <p>Criado por <a href="https://github.com/BrunaSoug" target="_blank" class="font-semibold text-violet-500 hover:underline">BrunaSoug</a></p>
+        </footer>
+    </div>
+    <div id="confirmation-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg p-6 shadow-xl w-full max-w-sm text-center">
+            <h2 class="text-xl font-bold mb-4">Tem certeza?</h2>
+            <p class="text-slate-600 mb-6">Todo o seu progresso será apagado e você criará um novo desafio.</p>
+            <div class="flex justify-center gap-4">
+                <button id="cancel-reset" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-6 rounded-lg">Cancelar</button>
+                <button id="confirm-reset" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-6 rounded-lg">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const LOCAL_STORAGE_KEY = 'customFinancialChallengeLilac';
+            const setupScreen = document.getElementById('setup-screen');
+            const challengeScreen = document.getElementById('challenge-screen');
+            const setupForm = document.getElementById('setup-form');
+            const challengeTitle = document.getElementById('challenge-title');
+            const challengeGoalEl = document.getElementById('challenge-goal');
+            const totalSavedEl = document.getElementById('total-saved');
+            const totalRemainingEl = document.getElementById('total-remaining');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercentage = document.getElementById('progress-percentage');
+            const grid = document.getElementById('challenge-grid');
+            const resetButton = document.getElementById('reset-button');
+            const modal = document.getElementById('confirmation-modal');
+            const cancelResetBtn = document.getElementById('cancel-reset');
+            const confirmResetBtn = document.getElementById('confirm-reset');
+            let challengeData = {};
+            const currencyFormatter = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            function generateChallengeValues(goal) {
+                const values = [];
+                const tiers = {
+                    small: { count: 20, weight: 0.15 },
+                    medium: { count: 50, weight: 0.50 },
+                    large: { count: 30, weight: 0.35 }
+                };
+                const smallValue = Math.round((goal * tiers.small.weight) / tiers.small.count);
+                const mediumValue = Math.round((goal * tiers.medium.weight) / tiers.medium.count);
+                const largeValue = Math.round((goal * tiers.large.weight) / tiers.large.count);
+                for(let i = 0; i < tiers.small.count; i++) values.push(smallValue);
+                for(let i = 0; i < tiers.medium.count; i++) values.push(mediumValue);
+                for(let i = 0; i < tiers.large.count; i++) values.push(largeValue);
+                let currentTotal = values.reduce((a, b) => a + b, 0);
+                let difference = goal - currentTotal;
+                for (let i = values.length - 1; i >= 0 && difference !== 0; i--) {
+                    if (difference > 0) {
+                        values[i]++;
+                        difference--;
+                    } else if (values[i] > 0) {
+                        values[i]--;
+                        difference++;
+                    }
+                }
+                return values.filter(v => v > 0);
+            }
+            function saveState() {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(challengeData));
+            }
+            function loadState() {
+                const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+                return savedData ? JSON.parse(savedData) : null;
+            }
+            function updateSummary() {
+                const savedAmount = challengeData.items
+                    .filter(item => item.saved)
+                    .reduce((sum, item) => sum + item.amount, 0);
+
+                const remainingAmount = challengeData.goal - savedAmount;
+                const percentage = challengeData.goal > 0 ? (savedAmount / challengeData.goal) * 100 : 0;
+                totalSavedEl.textContent = currencyFormatter(savedAmount);
+                totalRemainingEl.textContent = currencyFormatter(remainingAmount);
+                progressBar.style.width = `${percentage}%`;
+                progressPercentage.textContent = `${Math.round(percentage)}%`;
+            }
+            function handleBoxClick(box, item) {
+                item.saved = !item.saved;
+                if (item.saved) {
+                    box.innerHTML = `<i class="fas fa-check"></i>`;
+                    box.classList.remove('bg-slate-200', 'hover:bg-slate-300', 'text-slate-700');
+                    box.classList.add('bg-violet-500', 'text-white');
+                } else {
+                    box.textContent = item.amount;
+                    box.classList.add('bg-slate-200', 'hover:bg-slate-300', 'text-slate-700');
+                    box.classList.remove('bg-violet-500', 'text-white');
+                }
+                updateSummary();
+                saveState();
+            }
+            function renderGrid() {
+                grid.innerHTML = '';
+                const sortedItems = [...challengeData.items].sort((a,b) => a.amount - b.amount);
+                sortedItems.forEach(item => {
+                    const box = document.createElement('div');
+                    box.classList.add('challenge-box', 'cursor-pointer', 'rounded-lg', 'flex', 'items-center', 'justify-center', 'font-bold', 'aspect-square', 'text-xs', 'sm:text-sm');
+                    if (item.saved) {
+                        box.innerHTML = `<i class="fas fa-check"></i>`;
+                        box.classList.add('bg-violet-500', 'text-white');
+                    } else {
+                        box.textContent = item.amount;
+                        box.classList.add('bg-slate-200', 'hover:bg-slate-300', 'text-slate-700');
+                    }
+                    box.addEventListener('click', () => handleBoxClick(box, item));
+                    grid.appendChild(box);
+                });
+            }
+            function startChallenge() {
+                challengeTitle.textContent = `O Desafio de ${challengeData.name}`;
+                challengeGoalEl.textContent = currencyFormatter(challengeData.goal);
+                renderGrid();
+                updateSummary();
+                setupScreen.classList.add('hidden');
+                challengeScreen.classList.remove('hidden');
+            }
+            setupForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const userName = document.getElementById('user-name').value;
+                const goalAmount = parseInt(document.getElementById('goal-amount').value, 10);
+                if (!userName || isNaN(goalAmount) || goalAmount < 100) {
+                    alert('Por favor, preencha seu nome e um objetivo de no mínimo R$100.');
+                    return;
+                } 
+                const challengeValues = generateChallengeValues(goalAmount);
+                const actualGoal = challengeValues.reduce((a, b) => a + b, 0);
+
+                challengeData = {
+                    name: userName,
+                    goal: actualGoal,
+                    items: challengeValues.map((amount, index) => ({
+                        id: index,
+                        amount,
+                        saved: false
+                    }))
+                };
+                saveState();
+                startChallenge();
+            });
+            function resetChallenge() {
+                localStorage.removeItem(LOCAL_STORAGE_KEY);
+                challengeData = {};
+                challengeScreen.classList.add('hidden');
+                setupScreen.classList.remove('hidden');
+                modal.classList.add('hidden');
+                document.getElementById('setup-form').reset();
+            }
+            resetButton.addEventListener('click', () => modal.classList.remove('hidden'));
+            cancelResetBtn.addEventListener('click', () => modal.classList.add('hidden'));
+            confirmResetBtn.addEventListener('click', resetChallenge);
+            modal.addEventListener('click', (e) => {
+                 if (e.target === modal) modal.classList.add('hidden');
+            });
+            function init() {
+                const data = loadState();
+                if (data && data.name && data.goal) {
+                    challengeData = data;
+                    startChallenge();
+                } else {
+                    setupScreen.classList.remove('hidden');
+                }
+            }
+            init();
+        });
+    </script>
+</body>
+</html>
