@@ -37,6 +37,7 @@
                     <label for="goal-amount" class="block text-left font-semibold mb-2 text-slate-600">Qual o valor do seu desafio?</label>
                     <input type="number" id="goal-amount" class="form-input" placeholder="Ex: 5000" min="100" required>
                 </div>
+                <p id="setup-error" class="text-red-500 text-sm hidden -mt-4 mb-2"></p>
                 <button type="submit" class="w-full bg-violet-600 hover:bg-violet-700 text-white font-bold py-3 px-4 rounded-lg transition-all shadow-lg shadow-violet-200 hover:shadow-xl hover:shadow-violet-300 transform hover:-translate-y-1">
                     Começar meu Desafio <i class="fas fa-arrow-right ml-2"></i>
                 </button>
@@ -113,8 +114,12 @@
             const modal = document.getElementById('confirmation-modal');
             const cancelResetBtn = document.getElementById('cancel-reset');
             const confirmResetBtn = document.getElementById('confirm-reset');
+            const setupError = document.getElementById('setup-error');
+            const userNameInput = document.getElementById('user-name');
+            const goalAmountInput = document.getElementById('goal-amount');
             let challengeData = {};
             const currencyFormatter = (value) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+            
             function generateChallengeValues(goal) {
                 const values = [];
                 const tiers = {
@@ -122,25 +127,35 @@
                     medium: { count: 50, weight: 0.50 },
                     large: { count: 30, weight: 0.35 }
                 };
-                const smallValue = Math.round((goal * tiers.small.weight) / tiers.small.count);
-                const mediumValue = Math.round((goal * tiers.medium.weight) / tiers.medium.count);
-                const largeValue = Math.round((goal * tiers.large.weight) / tiers.large.count);
-                for(let i = 0; i < tiers.small.count; i++) values.push(smallValue);
-                for(let i = 0; i < tiers.medium.count; i++) values.push(mediumValue);
-                for(let i = 0; i < tiers.large.count; i++) values.push(largeValue);
-                let currentTotal = values.reduce((a, b) => a + b, 0);
+                const roundingUnit = 2;
+
+                const smallValueBase = (goal * tiers.small.weight) / tiers.small.count;
+                const mediumValueBase = (goal * tiers.medium.weight) / tiers.medium.count;
+                const largeValueBase = (goal * tiers.large.weight) / tiers.large.count;
+
+                for(let i = 0; i < tiers.small.count; i++) values.push(smallValueBase);
+                for(let i = 0; i < tiers.medium.count; i++) values.push(mediumValueBase);
+                for(let i = 0; i < tiers.large.count; i++) values.push(largeValueBase);
+
+                let roundedValues = values.map(v => Math.floor(v / roundingUnit) * roundingUnit);
+
+                let currentTotal = roundedValues.reduce((a, b) => a + b, 0);
                 let difference = goal - currentTotal;
-                for (let i = values.length - 1; i >= 0 && difference !== 0; i--) {
-                    if (difference > 0) {
-                        values[i]++;
-                        difference--;
-                    } else if (values[i] > 0) {
-                        values[i]--;
-                        difference++;
-                    }
+                
+                roundedValues.sort((a, b) => a - b); 
+                let i = 0;
+                let safety = 0;
+                while (difference >= roundingUnit && safety < 20000) {
+                    const index = i % roundedValues.length;
+                    roundedValues[index] += roundingUnit;
+                    difference -= roundingUnit;
+                    i++;
+                    safety++;
                 }
-                return values.filter(v => v > 0);
+                
+                return roundedValues.filter(v => v > 0);
             }
+
             function saveState() {
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(challengeData));
             }
@@ -201,12 +216,15 @@
             }
             setupForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                const userName = document.getElementById('user-name').value;
-                const goalAmount = parseInt(document.getElementById('goal-amount').value, 10);
-                if (!userName || isNaN(goalAmount) || goalAmount < 100) {
-                    alert('Por favor, preencha seu nome e um objetivo de no mínimo R$100.');
+                const userName = userNameInput.value;
+                const goalAmount = parseInt(goalAmountInput.value, 10);
+                if (!userName.trim() || isNaN(goalAmount) || goalAmount < 100) {
+                    setupError.textContent = 'Por favor, preencha seu nome e um objetivo de no mínimo R$100.';
+                    setupError.classList.remove('hidden');
                     return;
-                } 
+                }
+                setupError.classList.add('hidden');
+                
                 const challengeValues = generateChallengeValues(goalAmount);
                 const actualGoal = challengeValues.reduce((a, b) => a + b, 0);
 
@@ -236,6 +254,10 @@
             modal.addEventListener('click', (e) => {
                  if (e.target === modal) modal.classList.add('hidden');
             });
+
+            userNameInput.addEventListener('input', () => setupError.classList.add('hidden'));
+            goalAmountInput.addEventListener('input', () => setupError.classList.add('hidden'));
+            
             function init() {
                 const data = loadState();
                 if (data && data.name && data.goal) {
@@ -250,3 +272,4 @@
     </script>
 </body>
 </html>
+
